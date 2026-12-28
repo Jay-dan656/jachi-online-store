@@ -624,48 +624,97 @@ async function loadStaffOrders(){
   el("ownerOrders").innerHTML=html;
   el("cashierOrders").innerHTML=html;
 }
-async function updateOrder(id){
-  const status=el("status-"+id).value;
-  const note=prompt("Optional delivery tracking note:")||null;
-  const {data,error}=await db.rpc("update_store_order_status",{
-    p_order_id:id,p_status:status,p_tracking_note:note
-  });
+   
+async function loadStaffOrders(){
+  const {data,error}=await db.rpc("get_store_orders",{p_limit:100});
   if(error)return alert(error.message);
+
+  const rows=data||[];
+
+  function renderRows(role){
+    return rows.map(o=>{
+      const awaitingApproval = o.requires_owner_review === true;
+
+      let actions = "";
+
+      if(awaitingApproval){
+        actions = role === "owner"
+          ? `<button class="small-btn" onclick="approvePaidOrder('${o.id}')">Approve Order</button>
+             <p class="muted">Payment received — owner approval required.</p>`
+          : `<span class="muted">Awaiting owner approval</span>`;
+      }else{
+        actions = `
+          <select id="${role}Status-${o.id}" style="min-width:130px">
+            <option value="confirmed" ${o.order_status==="confirmed"?"selected":""}>Confirmed</option>
+            <option value="processing" ${o.order_status==="processing"?"selected":""}>Processing</option>
+            <option value="dispatched" ${o.order_status==="dispatched"?"selected":""}>Dispatched</option>
+            <option value="delivered" ${o.order_status==="delivered"?"selected":""}>Delivered</option>
+          </select>
+          <button class="small-btn" onclick="updateOrder('${o.id}','${role}')">Update</button>`;
+      }
+
+      return `<tr>
+        <td>${escapeHtml(o.order_number)}</td>
+        <td>${escapeHtml(o.customer_name||"Customer")}<br>
+          <span class="muted">${escapeHtml(o.customer_phone||"")}</span>
+        </td>
+        <td>${money(o.total_amount)}</td>
+        <td>${escapeHtml(o.payment_status)}</td>
+        <td>${escapeHtml(o.order_status)}
+          ${awaitingApproval?'<br><strong style="color:#a52c2c">Awaiting owner approval</strong>':''}
+        </td>
+        <td>${actions}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  el("ownerOrders").innerHTML=renderRows("owner");
+  el("cashierOrders").innerHTML=renderRows("cashier");
+}
+
+async function updateOrder(id,role){
+  if(role==="owner") await requireOwner();
+
+  const status=el(role+"Status-"+id).value;
+  const note=prompt("Optional delivery tracking note:")||null;
+
+  const {data,error}=await db.rpc("update_store_order_status",{
+    p_order_id:id,
+    p_status:status,
+    p_tracking_note:note
+  });
+
+  if(error)return alert(error.message);
+
   alert("Order status updated.");
   await loadStaffOrders();
 }
-el("staffForm").addEventListener("submit",async e=>{
-  e.preventDefault();
+
+async function approvePaidOrder(id){
   try{
     await requireOwner();
-    const {data,error}=await db.rpc("manage_store_staff",{
-      p_email:el("staffEmail").value.trim(),
-      p_role:"cashier",
-      p_full_name:el("staffName").value.trim()||null,
-      p_phone:el("staffPhone").value.trim()||null
+
+    if(!confirm(
+      "Approve this paid order? Stock will be deducted immediately. Make sure the products are available."
+    ))return;
+
+    const {data,error}=await db.rpc("approve_paid_store_order",{
+      p_order_id:id
     });
+
     if(error)throw error;
-    alert(data.message);
-    e.target.reset();
-  }catch(error){alert(error.message);}
-});
-el("expenseForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  try{
-    await requireOwner();
-    const {error}=await db.from("store_expenses").insert({
-      description:el("expenseDescription").value.trim(),
-      amount:Number(el("expenseAmount").value),
-      expense_date:el("expenseDate").value,
-      created_by:currentUser.id
-    });
-    if(error)throw error;
-    alert("Expense saved.");
-    e.target.reset();
-    el("expenseDate").value=new Date().toISOString().slice(0,10);
-    loadOwnerDashboard();
-  }catch(error){alert(error.message);}
-});
+
+    alert(data?.message||"Order approved successfully.");
+
+    await loadStaffOrders();
+    await loadOwnerProducts();
+    await loadOwnerDashboard();
+
+  }catch(error){
+    alert("Approval failed: "+error.message);
+  }
+}
+
 async function loadSalesReport(){
   try{
     await requireOwner();
