@@ -441,7 +441,7 @@ el("checkoutForm").addEventListener("submit",async e=>{
     const {data,error}=await db.rpc("create_store_order",payload);
     if(error)throw error;
     if(!data?.success || !data.payment_reference)throw new Error(data?.message||"Order could not be created.");
-    const {data:payment,error:paymentError}=await db.functions.invoke("paystack-initialize",{
+    const {data:payment,error:paymentError}=await db.functions.invoke("PAYSTACK-INITIALIZE",{
       body:{reference:data.payment_reference}
     });
     if(paymentError)throw paymentError;
