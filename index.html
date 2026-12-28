@@ -752,8 +752,7 @@ async function checkPaymentReturn(){
   }
   history.replaceState({},document.title,window.location.pathname);
 }
-   window.addEventListener("load", checkPaymentReturn);
-
+   
 // Complete a Supabase email invitation after the invite link establishes a session.
 async function showInvitationForm(){
   const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
