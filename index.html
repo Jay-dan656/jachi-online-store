@@ -4,6 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <meta name="theme-color" content="#17251d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="apple-touch-icon" href="/icons/icon.svg">
 <title>JACHI ONLINE STORE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -819,6 +823,13 @@ db.auth.onAuthStateChange(async(event,session)=>{
     if(currentRole==="cashier")showDashboardLink("cashier");
   }
 });
+ if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js")
+      .catch(error => console.warn("PWA service worker registration failed:", error));
+  });
+}
+
 loadStore();
 refreshAccount();
 checkPaymentReturn();
