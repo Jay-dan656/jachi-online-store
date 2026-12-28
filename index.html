@@ -740,7 +740,9 @@ async function checkPaymentReturn(){
   const reference=params.get("reference")||params.get("trxref");
   if(!reference)return;
   document.body.insertAdjacentHTML("afterbegin",'<div id="paymentNotice" class="notice">Verifying your payment. Please wait...</div>');
-  const {data,error}=await db.functions.invoke("paystack-verify",{body:{reference}});
+    const {data,error}=await db.functions.invoke("PAYSTACK-VERIFY", {
+  body: { reference }
+});
   const notice=el("paymentNotice");
   if(error||!data?.success){
     notice.className="notice error";
