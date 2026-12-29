@@ -399,6 +399,7 @@ const SUPABASE_URL = "https://ivhoktyyiqlwlssgdraq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_vJMXDoAOlwzQhMFz3oTphQ_bx1lTDZK";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
   // JACHI ONLINE STORE installation popup
 
 let deferredInstallPrompt = null;
@@ -485,7 +486,7 @@ let categories = [];
 let cart = [];
 
 const money = n => new Intl.NumberFormat("en-NG",{
-  style:"currency",currency:"NGN",maximumFractionDigits:2F
+  style:"currency",currency:"NGN",maximumFractionDigits:2
 }).format(Number(n || 0));
 
 const el = id => document.getElementById(id);
