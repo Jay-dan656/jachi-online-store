@@ -67,6 +67,73 @@ footer{background:var(--dark);color:white;text-align:center;padding:25px;margin-
  .hero{padding:40px 6%}
  .container{padding:18px 4%}
 }
+   /* PWA installation welcome popup */
+.install-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.62);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  z-index:9999
+}
+.install-overlay.show{display:flex}
+.install-dialog{
+  width:min(100%,420px);
+  background:#fff;
+  color:#222;
+  border-radius:16px;
+  padding:26px;
+  box-shadow:0 18px 55px #0005;
+  text-align:center
+}
+.install-brand{
+  font-weight:800;
+  color:var(--dark);
+  font-size:19px;
+  margin-bottom:14px
+}
+.install-mark{
+  width:66px;
+  height:66px;
+  margin:0 auto 15px;
+  border-radius:17px;
+  background:var(--dark);
+  color:var(--gold);
+  display:grid;
+  place-items:center;
+  font-size:39px;
+  font-weight:800
+}
+.install-dialog h2{
+  font-size:23px;
+  margin-bottom:10px;
+  color:var(--dark)
+}
+.install-dialog p{
+  line-height:1.55;
+  color:#555;
+  margin-bottom:20px
+}
+.install-actions{
+  display:flex;
+  gap:10px
+}
+.install-actions button{
+  flex:1;
+  min-height:44px
+}
+.install-cancel{
+  background:#e9ecea;
+  color:#26332b
+}
+.install-help{
+  font-size:12px;
+  color:#777;
+  margin-top:13px!important;
+  margin-bottom:0!important
+}
 </style>
 </head>
 <body>
@@ -290,12 +357,126 @@ footer{background:var(--dark);color:white;text-align:center;padding:25px;margin-
   <p>Shop provisions, jewellery and wristwatches with confidence.</p>
   <p style="margin-top:10px">© <span id="year"></span> JACHI ONLINE STORE</p>
 </footer>
+  <div id="installOverlay" class="install-overlay"
+     role="dialog" aria-modal="true"
+     aria-labelledby="installTitle">
+
+  <div class="install-dialog">
+
+    <div class="install-mark">J</div>
+
+    <div class="install-brand">
+      JACHI ONLINE STORE
+    </div>
+
+    <h2 id="installTitle">Install our app</h2>
+
+    <p>
+      Install JACHI ONLINE STORE for quick access
+      and a convenient shopping experience.
+    </p>
+
+    <div class="install-actions">
+      <button type="button" id="installNowButton">
+        Install
+      </button>
+
+      <button type="button" id="cancelInstallButton"
+              class="install-cancel">
+        Cancel
+      </button>
+    </div>
+
+    <p class="install-help" id="installHelp">
+      You can continue shopping if you choose Cancel.
+    </p>
+
+  </div>
+</div>
 
 <script>
 const SUPABASE_URL = "https://ivhoktyyiqlwlssgdraq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_vJMXDoAOlwzQhMFz3oTphQ_bx1lTDZK";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // JACHI ONLINE STORE installation popup
+
+let deferredInstallPrompt = null;
+
+const installOverlay = document.getElementById("installOverlay");
+const installNowButton = document.getElementById("installNowButton");
+const cancelInstallButton = document.getElementById("cancelInstallButton");
+const installHelp = document.getElementById("installHelp");
+
+function isRunningAsInstalledApp() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+}
+
+function closeInstallPopup() {
+  installOverlay.classList.remove("show");
+  sessionStorage.setItem("jachi_install_popup_seen", "yes");
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+
+  installNowButton.textContent = "Install";
+  installHelp.textContent =
+    "Install JACHI ONLINE STORE on this device.";
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  closeInstallPopup();
+});
+
+cancelInstallButton.addEventListener("click", closeInstallPopup);
+
+installNowButton.addEventListener("click", async () => {
+
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+
+    const choice = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+
+    if (choice?.outcome === "accepted") {
+      closeInstallPopup();
+    } else {
+      installHelp.textContent =
+        "Installation was not completed. You can try again from your browser menu.";
+    }
+
+    return;
+  }
+
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if (isIOS) {
+    installHelp.textContent =
+      "To install: tap the Share button in Safari, then choose Add to Home Screen.";
+  } else {
+    installHelp.textContent =
+      "If installation is available, open your browser menu and choose Install app or Add to Home screen.";
+  }
+
+});
+
+window.addEventListener("load", () => {
+
+  if (isRunningAsInstalledApp()) return;
+
+  if (sessionStorage.getItem("jachi_install_popup_seen") === "yes") {
+    return;
+  }
+
+  window.setTimeout(() => {
+    installOverlay.classList.add("show");
+  }, 700);
+
+});
 
 let currentUser = null;
 let currentRole = "customer";
@@ -304,7 +485,7 @@ let categories = [];
 let cart = [];
 
 const money = n => new Intl.NumberFormat("en-NG",{
-  style:"currency",currency:"NGN",maximumFractionDigits:2
+  style:"currency",currency:"NGN",maximumFractionDigits:2F
 }).format(Number(n || 0));
 
 const el = id => document.getElementById(id);
