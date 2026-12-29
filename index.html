@@ -400,7 +400,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_vJMXDoAOlwzQhMFz3oTphQ_bx1lTDZK";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  // JACHI ONLINE STORE installation popup
+   
+// JACHI ONLINE STORE installation popup
 
 let deferredInstallPrompt = null;
 
@@ -416,26 +417,27 @@ function isRunningAsInstalledApp() {
 
 function closeInstallPopup() {
   installOverlay.classList.remove("show");
-  sessionStorage.setItem("jachi_install_popup_seen", "yes");
 }
 
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
-
-  installNowButton.textContent = "Install";
-  installHelp.textContent =
-    "Install JACHI ONLINE STORE on this device.";
 });
 
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
-  closeInstallPopup();
+  installHelp.textContent = "JACHI ONLINE STORE has been installed successfully.";
 });
 
 cancelInstallButton.addEventListener("click", closeInstallPopup);
 
 installNowButton.addEventListener("click", async () => {
+
+  if (isRunningAsInstalledApp()) {
+    installHelp.textContent =
+      "JACHI ONLINE STORE is already installed on this device.";
+    return;
+  }
 
   if (deferredInstallPrompt) {
     deferredInstallPrompt.prompt();
@@ -457,27 +459,20 @@ installNowButton.addEventListener("click", async () => {
 
   if (isIOS) {
     installHelp.textContent =
-      "To install: tap the Share button in Safari, then choose Add to Home Screen.";
+      "Open Safari Share, then select Add to Home Screen.";
   } else {
     installHelp.textContent =
-      "If installation is available, open your browser menu and choose Install app or Add to Home screen.";
+      "Open your browser menu and select Install app or Add to Home Screen, if available.";
   }
 
 });
 
 window.addEventListener("load", () => {
-
-  if (isRunningAsInstalledApp()) return;
-
-  if (sessionStorage.getItem("jachi_install_popup_seen") === "yes") {
-    return;
-  }
-
   window.setTimeout(() => {
     installOverlay.classList.add("show");
   }, 700);
-
 });
+
 
 let currentUser = null;
 let currentRole = "customer";
